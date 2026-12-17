@@ -101,6 +101,42 @@ public abstract class Employee : User
     );
   }
 
+  public void ChangeWage
+  (
+    decimal hourlyWage,
+    DateOnly effectiveFrom,
+    DateOnly today,
+    Guid changedBy,
+    Guid noteId
+  )
+  {
+    CheckActorId(changedBy);
+    CheckEmploymentStatus(EmploymentStatus.Active);
+    if (effectiveFrom < today) throw new ArgumentException
+    (
+      "A wage change cannot start before today.",
+      nameof(effectiveFrom)
+    );
+    int indexOpenWage = GetOpenWageIndex();
+    if (indexOpenWage == -1) throw new InvalidOperationException
+    (
+      "Wage cannot be changed: the employee has no open wage."
+    );
+    if (effectiveFrom <= _wageHistory[indexOpenWage].EffectiveFrom)
+      throw new ArgumentException
+      (
+        "A wage change must start after the latest wage starts.",
+        nameof(effectiveFrom)
+      );
+    Wage newWage = new
+    (
+      hourlyWage, effectiveFrom, null, changedBy, noteId
+    );
+    _wageHistory[indexOpenWage] = _wageHistory[indexOpenWage]
+      .ClosedOn(effectiveFrom.AddDays(-1));
+    _wageHistory.Add(newWage);
+  }
+
   protected void FinalizeTerminationCore(DateOnly today, Guid finalizedBy)
   {
     CheckActorId(finalizedBy);
@@ -177,7 +213,7 @@ public abstract class Employee : User
     {
       throw new InvalidOperationException
       (
-        "An employee cannot change their own employment status."
+        "An employee cannot change their own employment status or wage."
       );
     }
   }

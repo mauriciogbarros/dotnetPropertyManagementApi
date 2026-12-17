@@ -6,34 +6,49 @@ namespace PropertyManagement.Tests.Unit.Domain;
 // credentials, employees, wages). Every shared test value lives here.
 internal static class UserTestData
 {
+  #region String data
   public const string FirstName = "Ada";
   public const string LastName = "Lovelace";
   public const string PhoneNumber = "+1 555 0100";
   public const string Email = "ada@example.com";
-  public static readonly DateOnly DateOfBirth = new(1990, 5, 17);
-
-  // A fixed "today", so no test depends on the clock.
-  public static readonly DateOnly Today = new(2026, 12, 7);
   public const string EmergencyContactName = "Warren Buffet";
   public const string EmergencyContactPhoneNumber = "+1 444 0002";
-  public static readonly EmergencyContact EmergencyContact =
-    new(EmergencyContactName, EmergencyContactPhoneNumber);
-  public static readonly EmergencyContact OtherEmergencyContact =
-    new("Charlie Munger", "+1 444 0003");
-  public static readonly Guid HiredBy = Guid.CreateVersion7();
-  public static readonly Guid ActorId = Guid.CreateVersion7();
-  public static readonly Guid OtherActorId = Guid.CreateVersion7();
+  public const string PasswordHash = "Test password hash";
+  public const string ResetPasswordHash = "Reset test password hash";
+  #endregion
+
+  #region DateOnly data
+  public static readonly DateOnly DateOfBirth = new(1990, 5, 17);
+  // A fixed "today", so no test depends on the clock.
+  public static readonly DateOnly Today = new(2026, 12, 7);
+  public static readonly DateOnly WageChangeDate = Today.AddDays(7);
   public static readonly DateOnly TerminationDate = Today.AddDays(14);
   public static readonly DateOnly RehireDate = Today.AddDays(30);
-  public const decimal HourlyWage = 50.00M;
-  public const decimal OtherHourlyWage = 55.00M;
-  public static readonly DateOnly EffectiveFrom = Today;
+  #endregion
+
+  #region Guid data
   public static readonly Guid SetBy = Guid.CreateVersion7();
   public static readonly Guid NoteId = Guid.CreateVersion7();
 
   public static readonly Guid UserId = Guid.CreateVersion7();
-  public const string PasswordHash = "Test password hash";
-  public const string ResetPasswordHash = "Reset test password hash";
+  public static readonly Guid HiredBy = Guid.CreateVersion7();
+  public static readonly Guid ActorId = Guid.CreateVersion7();
+  public static readonly Guid OtherActorId = Guid.CreateVersion7();
+  #endregion
+
+  #region EmergencyContact data
+  public static readonly EmergencyContact EmergencyContact =
+    new(EmergencyContactName, EmergencyContactPhoneNumber);
+  public static readonly EmergencyContact OtherEmergencyContact =
+    new("Charlie Munger", "+1 444 0003");
+  #endregion
+
+  #region Decimal data
+  public const decimal HourlyWage = 50.00M;
+  public const decimal OtherHourlyWage = 55.00M;
+  #endregion
+
+  #region DateTimeOffset data
   // A fixed moment, so no test depends on the clock.
   public static readonly DateTimeOffset Now = new
   (
@@ -45,4 +60,5 @@ internal static class UserTestData
     LockoutEnd.AddMinutes(-1);
   public static readonly DateTimeOffset AfterLockoutEnd =
     LockoutEnd.AddMinutes(1);
+  #endregion
 }

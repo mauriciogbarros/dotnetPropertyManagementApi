@@ -12,7 +12,7 @@ public class WageTests
   ) => new
   (
     hourlyWage,
-    UserTestData.EffectiveFrom,
+    UserTestData.Today,
     null,
     setBy ?? UserTestData.SetBy,
     noteId
@@ -24,7 +24,7 @@ public class WageTests
     Wage wage = CreateWage();
 
     Assert.Equal(UserTestData.HourlyWage, wage.HourlyWage);
-    Assert.Equal(UserTestData.EffectiveFrom, wage.EffectiveFrom);
+    Assert.Equal(UserTestData.Today, wage.EffectiveFrom);
     Assert.Null(wage.EffectiveTo);
     Assert.Equal(UserTestData.SetBy, wage.SetBy);
     Assert.Null(wage.NoteId);
@@ -89,7 +89,7 @@ public class WageTests
 
     Assert.Throws<ArgumentException>
     (
-      () => wage.ClosedOn(UserTestData.EffectiveFrom.AddDays(-1))
+      () => wage.ClosedOn(UserTestData.Today.AddDays(-1))
     );
     Assert.Null(wage.EffectiveTo);
   }
@@ -100,18 +100,18 @@ public class WageTests
     Wage wage = CreateWage();
     Wage wageCopy = wage.ClosedOn(wage.EffectiveFrom);
 
-    Assert.Equal(UserTestData.EffectiveFrom, wageCopy.EffectiveTo);
+    Assert.Equal(UserTestData.Today, wageCopy.EffectiveTo);
   }
 
   [Fact]
   public void ClosedOn_WithLaterDate_ReturnsClosedCopy()
   {
     Wage wage = CreateWage(noteId: UserTestData.NoteId);
-    Wage wageCopy = wage.ClosedOn(UserTestData.EffectiveFrom.AddDays(30));
+    Wage wageCopy = wage.ClosedOn(UserTestData.Today.AddDays(30));
 
     Assert.Equal(wage.HourlyWage, wageCopy.HourlyWage);
     Assert.Equal(wage.EffectiveFrom, wageCopy.EffectiveFrom);
-    Assert.Equal(UserTestData.EffectiveFrom.AddDays(30), wageCopy.EffectiveTo);
+    Assert.Equal(UserTestData.Today.AddDays(30), wageCopy.EffectiveTo);
     Assert.Equal(wage.SetBy, wageCopy.SetBy);
     Assert.Null(wage.EffectiveTo);
     Assert.Equal(wage.NoteId, wageCopy.NoteId);
@@ -121,12 +121,12 @@ public class WageTests
   public void ClosedOn_WhenAlreadyClosed_Throws()
   {
     Wage wage = CreateWage();
-    Wage wageCopy = wage.ClosedOn(UserTestData.EffectiveFrom.AddDays(30));
+    Wage wageCopy = wage.ClosedOn(UserTestData.Today.AddDays(30));
 
     Assert.Throws<InvalidOperationException>
     (
-      () => wageCopy.ClosedOn(UserTestData.EffectiveFrom.AddDays(35))
+      () => wageCopy.ClosedOn(UserTestData.Today.AddDays(35))
     );
-    Assert.Equal(UserTestData.EffectiveFrom.AddDays(30), wageCopy.EffectiveTo);
+    Assert.Equal(UserTestData.Today.AddDays(30), wageCopy.EffectiveTo);
   }
 }

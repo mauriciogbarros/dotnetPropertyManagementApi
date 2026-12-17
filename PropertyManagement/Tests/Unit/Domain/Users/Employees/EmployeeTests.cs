@@ -5,6 +5,7 @@ namespace PropertyManagement.Tests.Unit.Domain.Users.Employees;
 
 public class EmployeeTests
 {
+  #region Create
   private static TestEmployee CreateEmployee
   (
     string firstName = UserTestData.FirstName,
@@ -42,11 +43,19 @@ public class EmployeeTests
 
   private static TestEmployee CreateTerminatedEmployee()
   {
-    TestEmployee employee = CreatePendingTerminationEmployee(UserTestData.Today);
-    employee.CallFinalizeTerminationCore(UserTestData.Today, UserTestData.ActorId);
+    TestEmployee employee = CreatePendingTerminationEmployee
+    (
+      UserTestData.Today
+    );
+    employee.CallFinalizeTerminationCore
+    (
+      UserTestData.Today, UserTestData.ActorId
+    );
     return employee;
   }
+  #endregion
 
+  #region Assertion helpers
   private static void AssertActiveWithoutTermination(Employee employee)
   {
     Assert.Equal(EmploymentStatus.Active, employee.Status);
@@ -75,6 +84,24 @@ public class EmployeeTests
     Assert.Equal(UserTestData.Today, employee.TerminationDate);
     Assert.Equal(UserTestData.ActorId, employee.TerminatedBy);
   }
+
+  private static void AssertOnlyInitialWage(Employee employee)
+  {
+    Assert.Single(employee.WageHistory);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        null,
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+  }
+  #endregion
 
   [Fact]
   public void Constructor_WithValidData_SetsAllProperties()
@@ -588,7 +615,10 @@ public class EmployeeTests
   {
     DateOnly hireDate = UserTestData.Today.AddDays(10);
     TestEmployee employee = CreateEmployee(hireDate: hireDate);
-    employee.InitiateTermination(hireDate, UserTestData.Today, UserTestData.ActorId);
+    employee.InitiateTermination
+    (
+      hireDate, UserTestData.Today, UserTestData.ActorId
+    );
 
     Assert.Throws<InvalidOperationException>
     (
@@ -597,6 +627,56 @@ public class EmployeeTests
     AssertPendingTermination(employee, hireDate);
     Wage wage = Assert.Single(employee.WageHistory);
     Assert.Null(wage.EffectiveTo);
+  }
+
+  [Fact]
+  public void FinalizeTermination_AfterWageChange_ClosesNewWage()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.WageChangeDate,
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+    employee.InitiateTermination
+    (
+      UserTestData.TerminationDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+    employee.CallFinalizeTerminationCore
+    (
+      UserTestData.TerminationDate, UserTestData.ActorId
+    );
+
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.WageChangeDate.AddDays(-1),
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.TerminationDate,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      ),
+      employee.GetWageOn(UserTestData.TerminationDate)
+    );
   }
 
   [Fact]
@@ -779,6 +859,340 @@ public class EmployeeTests
     AssertTerminated(employee);
     Wage wage = Assert.Single(employee.WageHistory);
     Assert.Equal(UserTestData.Today, wage.EffectiveTo);
+  }
+
+  [Fact]
+  public void ChangeWage_WithValidData_ClosesOldWageAndAddsNewWage()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.WageChangeDate,
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.WageChangeDate.AddDays(-1),
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        null,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      ),
+      employee.GetWageOn(UserTestData.WageChangeDate)
+    );
+  }
+
+  [Fact]
+  public void ChangeWage_EffectiveToday_IsAccepted()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.WageChangeDate,
+      UserTestData.WageChangeDate,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+
+    Assert.Equal
+    (
+      UserTestData.OtherHourlyWage,
+      employee.GetWageOn(UserTestData.WageChangeDate)?.HourlyWage
+    );
+  }
+
+  [Fact]
+  public void ChangeWage_DayAfterLatestWageStart_IsAccepted()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.Today.AddDays(1),
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.Today,
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.Today.AddDays(1),
+        null,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      ),
+      employee.GetWageOn(UserTestData.Today.AddDays(1))
+    );
+  }
+
+  [Fact]
+  public void ChangeWage_WhenScheduled_KeepsOldWageUntilEffectiveFrom()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.WageChangeDate,
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+
+    Assert.Equal
+    (
+      UserTestData.HourlyWage,
+      employee.GetWageOn(UserTestData.WageChangeDate.AddDays(-1))?
+        .HourlyWage
+    );
+    Assert.Equal
+    (
+      UserTestData.OtherHourlyWage,
+      employee.GetWageOn(UserTestData.WageChangeDate)?.HourlyWage
+    );
+  }
+
+  [Fact]
+  public void ChangeWage_WithDateBeforeToday_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateEmployee(hireDate: UserTestData.Today);
+
+    Assert.Throws<ArgumentException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.Today.AddDays(4),
+        UserTestData.Today.AddDays(5),
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      )
+    );
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void ChangeWage_OnLatestWageStart_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateEmployee();
+
+    ArgumentException exception = Assert.Throws<ArgumentException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.Today,
+        UserTestData.Today,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      )
+    );
+    Assert.Equal("effectiveFrom", exception.ParamName);
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void ChangeWage_BeforeScheduledChange_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.WageChangeDate,
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+
+    Assert.Throws<ArgumentException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.WageChangeDate.AddDays(-1),
+        UserTestData.Today,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      )
+    );
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      UserTestData.OtherHourlyWage,
+      employee.GetWageOn(UserTestData.WageChangeDate)?.HourlyWage
+    );
+    Assert.Null
+    (
+      employee.GetWageOn(UserTestData.WageChangeDate)?.EffectiveTo
+    );
+  }
+
+  [Fact]
+  public void ChangeWage_WithEmptyNoteId_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateEmployee();
+
+    Assert.Throws<ArgumentException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        UserTestData.ActorId,
+        Guid.Empty
+      )
+    );
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Theory]
+  [InlineData(0.0)]
+  [InlineData(-1.0)]
+  [InlineData(10.555)]
+  public void ChangeWage_WithInvalidHourlyWage_ThrowsAndKeepsWage
+  (
+    double hourlyWage
+  )
+  {
+    TestEmployee employee = CreateEmployee();
+
+    Assert.ThrowsAny<ArgumentException>
+    (
+      () => employee.ChangeWage
+      (
+        (decimal)hourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      )
+    );
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void ChangeWage_WithEmptyActorId_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateEmployee();
+
+    Assert.Throws<ArgumentException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        Guid.Empty,
+        UserTestData.NoteId
+      )
+    );
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void ChangeWage_BySelf_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateEmployee();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        employee.Id,
+        UserTestData.NoteId
+      )
+    );
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void ChangeWage_WhenPendingTermination_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreatePendingTerminationEmployee();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      )
+    );
+    AssertOnlyInitialWage(employee);
+    AssertPendingTermination(employee, UserTestData.TerminationDate);
+  }
+
+  [Fact]
+  public void ChangeWage_WhenTerminated_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateTerminatedEmployee();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.ChangeWage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      )
+    );
+    Assert.Single(employee.WageHistory);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.Today,
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+    AssertTerminated(employee);
   }
 
   private sealed class TestEmployee
