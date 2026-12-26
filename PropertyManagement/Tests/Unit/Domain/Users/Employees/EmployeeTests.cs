@@ -77,11 +77,19 @@ public class EmployeeTests
   }
 
   // Matches CreateTerminatedEmployee: terminated on UserTestData.Today by UserTestData.ActorId.
-  private static void AssertTerminated(Employee employee)
+  private static void AssertTerminated
+  (
+    Employee employee,
+    DateOnly? terminationDate = null
+  )
   {
     Assert.Equal(EmploymentStatus.Terminated, employee.Status);
     Assert.False(employee.IsActive);
-    Assert.Equal(UserTestData.Today, employee.TerminationDate);
+    Assert.Equal
+    (
+      terminationDate ?? UserTestData.Today,
+      employee.TerminationDate
+    );
     Assert.Equal(UserTestData.ActorId, employee.TerminatedBy);
   }
 
@@ -99,6 +107,51 @@ public class EmployeeTests
         null
       ),
       employee.GetWageOn(UserTestData.Today)
+    );
+  }
+
+  // Hired on Today at HourlyWage, with OtherHourlyWage scheduled from
+  // WageChangeDate.
+  private static TestEmployee CreateEmployeeWithScheduledWage()
+  {
+    TestEmployee employee = CreateEmployee();
+    employee.ChangeWage
+    (
+      UserTestData.OtherHourlyWage,
+      UserTestData.WageChangeDate,
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+    return employee;
+  }
+
+  private static void AssertScheduledWageOpen(Employee employee)
+  {
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.WageChangeDate.AddDays(-1),
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        null,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      ),
+      employee.GetWageOn(UserTestData.WageChangeDate)
     );
   }
   #endregion
@@ -443,6 +496,39 @@ public class EmployeeTests
   }
 
   [Fact]
+  public void InitiateTermination_BeforeScheduledWageStart_ThrowsAndKeepsState()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.InitiateTermination
+      (
+        UserTestData.WageChangeDate.AddDays(-1),
+        UserTestData.Today,
+        UserTestData.ActorId
+      )
+    );
+    AssertActiveWithoutTermination(employee);
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void InitiateTermination_OnScheduledWageStart_IsAccepted()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    employee.InitiateTermination
+    (
+      UserTestData.WageChangeDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+
+    AssertPendingTermination(employee, UserTestData.WageChangeDate);
+  }
+
+  [Fact]
   public void CancelTermination_WhenPendingTermination_RestoresActive()
   {
     TestEmployee employee = CreatePendingTerminationEmployee();
@@ -676,6 +762,92 @@ public class EmployeeTests
         UserTestData.NoteId
       ),
       employee.GetWageOn(UserTestData.TerminationDate)
+    );
+  }
+
+  [Fact]
+  public void FinalizeTermination_EarlyBeforeScheduledWageStart_ThrowsAndKeepsState()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+    employee.InitiateTermination
+    (
+      UserTestData.TerminationDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CallFinalizeTerminationCore
+      (
+        UserTestData.WageChangeDate.AddDays(-1),
+        UserTestData.ActorId
+      )
+    );
+    AssertPendingTermination(employee, UserTestData.TerminationDate);
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void FinalizeTermination_EarlyOnScheduledWageStart_ClosesScheduledWage()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+    employee.InitiateTermination
+    (
+      UserTestData.TerminationDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+
+    employee.CallFinalizeTerminationCore
+    (
+      UserTestData.WageChangeDate,
+      UserTestData.ActorId
+    );
+
+    AssertTerminated(employee, UserTestData.WageChangeDate);
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        UserTestData.WageChangeDate,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      ),
+      employee.GetWageOn(UserTestData.WageChangeDate)
+    );
+  }
+
+  [Fact]
+  public void FinalizeTermination_EarlyAfterScheduledWageStart_ClosesScheduledWageOnToday()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+    employee.InitiateTermination
+    (
+      UserTestData.TerminationDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+    DateOnly today = UserTestData.WageChangeDate.AddDays(2);
+
+    employee.CallFinalizeTerminationCore(today, UserTestData.ActorId);
+
+    AssertTerminated(employee, today);
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        UserTestData.WageChangeDate,
+        today,
+        UserTestData.ActorId,
+        UserTestData.NoteId
+      ),
+      employee.GetWageOn(today)
     );
   }
 

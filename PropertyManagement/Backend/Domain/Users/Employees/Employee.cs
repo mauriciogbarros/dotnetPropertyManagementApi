@@ -56,6 +56,16 @@ public abstract class Employee : User
     CheckTerminationDate(terminationDate, today);
     CheckActorId(initiatedBy);
     CheckEmploymentStatus(EmploymentStatus.Active);
+    int indexOpenWage = GetOpenWageIndex();
+    if (indexOpenWage == -1) throw new InvalidOperationException
+    (
+      "Termination cannot be initiated: the employee has no open wage."
+    );
+    if (_wageHistory[indexOpenWage].EffectiveFrom > terminationDate)
+      throw new InvalidOperationException
+      (
+        "Cancel the scheduled wage change before initiating this termination."
+      );
     Status = EmploymentStatus.PendingTermination;
     TerminationDate = terminationDate;
     TerminatedBy = initiatedBy;
@@ -150,10 +160,18 @@ public abstract class Employee : User
     (
       "No open wage found, unable to finalize termination."
     );
-    if (TerminationDate > today) TerminationDate = today;
+    DateOnly finalDate = TerminationDate!.Value < today
+      ? TerminationDate!.Value
+      : today;
+    if (_wageHistory[indexOpenWage].EffectiveFrom > finalDate)
+      throw new InvalidOperationException
+      (
+        "Cancel the scheduled wage change before finalising this termination early."
+      );
+    TerminationDate = finalDate;
     Wage openWage = _wageHistory[indexOpenWage];
     _wageHistory[indexOpenWage] = openWage
-      .ClosedOn(TerminationDate!.Value);
+      .ClosedOn(finalDate);
     Status = EmploymentStatus.Terminated;
     Deactivate();
   }
