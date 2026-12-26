@@ -27,6 +27,7 @@ Condensed input for future sessions. It replaces the earlier per-session summari
   - `docs/Design.md`: entities, ER diagrams (the only source for them), workflows, permission matrix, business rules, the **decision log (section 8)**, and future improvements (section 9);
   - `docs/Plan.md`: milestones and layout (the `Wage` type and mapping moved to M1 Week 2, wage-change endpoints stay in M2 Week 6, labor cost for M5 Week 16);
   - `docs/adr/`: ADRs 0001–0003;
+  - `docs/Progress.md`: progress tracker for Plan.md (milestone checklists with commit hashes, progress bars, planned-vs-actual timeline, test-count chart). Updated in the docs commit after each finished step, following its "How to update" section;
   - `docs/context.md`: this file.
 - **Milestones:** M0 foundations (done); **M1 identity and accounts (weeks 2–4, in progress)**; M2 building structure; M3 leasing; M4 maintenance tickets; M5 financial milestone; M6 hardening and release.
 
