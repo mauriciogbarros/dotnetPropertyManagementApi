@@ -1,17 +1,17 @@
 # Progress Tracker
 
-**Tracks:** [Plan.md](Plan.md) · **Last updated:** 2026-12-18 (after `5d8ffee`)
+**Tracks:** [Plan.md](Plan.md) · **Last updated:** 2026-12-27 (after `d99a53c`)
 
-**Now:** M1 Week 2, domain layer: the termination checks against scheduled wages.
+**Now:** M1 Week 2, domain layer: cancelling a scheduled wage.
 
 ## Overview
 
-**Overall: 8%** `█░░░░░░░░░░░` (1.5 of 18 planned weeks; each week counts by the share of its items done)
+**Overall: 9%** `█░░░░░░░░░░░` (1.5 of 18 planned weeks; each week counts by the share of its items done)
 
 | Milestone | Weeks | Status | Progress | Items |
 |---|---|---|---|---|
 | [M0: Foundations](#m0-foundations-week-1) | 1 | ✅ Done | `██████████` 100% | 9 / 9 |
-| [M1: Identity and accounts](#m1-identity-and-accounts-weeks-2-to-4) | 2–4 | 🟡 In progress | `███░░░░░░░` 28% | 11 / 39 |
+| [M1: Identity and accounts](#m1-identity-and-accounts-weeks-2-to-4) | 2–4 | 🟡 In progress | `███░░░░░░░` 31% | 12 / 39 |
 | [M2: Building structure](#m2-building-structure-weeks-5-and-6) | 5–6 | ⬜ Not started | `░░░░░░░░░░` 0% | 0 / 9 |
 | [M3: Leasing](#m3-leasing-weeks-7-and-8) | 7–8 | ⬜ Not started | `░░░░░░░░░░` 0% | 0 / 13 |
 | [M4: Maintenance tickets](#m4-maintenance-tickets-weeks-9-to-13) | 9–13 | ⬜ Not started | `░░░░░░░░░░` 0% | 0 / 18 |
@@ -37,7 +37,7 @@ gantt
   M6 Hardening and release  :p6, after p5, 14d
   section Actual
   M0 Foundations            :done, a0, 2026-11-17, 2026-11-27
-  M1 Identity and accounts  :active, a1, 2026-12-01, 2026-12-18
+  M1 Identity and accounts  :active, a1, 2026-12-01, 2026-12-27
 ```
 
 ## Automated tests
@@ -47,9 +47,9 @@ Unit and architecture test cases (each `[InlineData]` row counts as one), at the
 ```mermaid
 xychart-beta
   title "Test cases"
-  x-axis ["Nov 27", "Dec 1", "Dec 3", "Dec 4", "Dec 5", "Dec 7", "Dec 9", "Dec 10", "Dec 12", "Dec 17"]
+  x-axis ["Nov 27", "Dec 1", "Dec 3", "Dec 4", "Dec 5", "Dec 7", "Dec 9", "Dec 10", "Dec 12", "Dec 17", "Dec 27"]
   y-axis "Tests" 0 --> 200
-  line [4, 34, 57, 77, 81, 84, 128, 150, 164, 180]
+  line [4, 34, 57, 77, 81, 84, 128, 150, 164, 180, 185]
 ```
 
 | Date | Commit | Tests | What was added |
@@ -64,6 +64,7 @@ xychart-beta
 | 2026-12-10 | `2c68022` | 150 | `Technician`, `Wage` |
 | 2026-12-12 | `c3e4c20` | 164 | Wage history in `Employee` |
 | 2026-12-17 | `27d9d93` | 180 | `ChangeWage` |
+| 2026-12-27 | `d99a53c` | 185 | Termination checks against scheduled wages |
 
 ## Decisions
 
@@ -97,7 +98,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started. A commit hash marks whe
 
 ### M1: Identity and accounts (Weeks 2 to 4)
 
-#### Week 2: domain and persistence 🟡 11 / 22
+#### Week 2: domain and persistence 🟡 12 / 22
 
 Domain:
 
@@ -112,8 +113,8 @@ Domain:
 - [x] `Wage` value object, ADR 0003 (`2c68022`)
 - [x] Wage history in `Employee`: hire, finalise, rehire, `GetWageOn` (`c3e4c20`)
 - [x] `ChangeWage` (`27d9d93`)
-- [ ] Termination checks against scheduled wages ← **now**
-- [ ] Cancel a scheduled wage
+- [x] Termination checks against scheduled wages (`d99a53c`)
+- [ ] Cancel a scheduled wage ← **now**
 - [ ] `EmployeeNote`
 
 Persistence:
