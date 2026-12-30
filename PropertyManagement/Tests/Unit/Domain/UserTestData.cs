@@ -15,6 +15,7 @@ internal static class UserTestData
   public const string EmergencyContactPhoneNumber = "+1 444 0002";
   public const string PasswordHash = "Test password hash";
   public const string ResetPasswordHash = "Reset test password hash";
+  public const string NoteText = "Annual review: raise approved.";
   #endregion
 
   #region DateOnly data
