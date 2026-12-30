@@ -2,7 +2,7 @@
 
 **Tracks:** [Plan.md](Plan.md) · **Last updated:** 2026-12-30 (after `7f17bb1`)
 
-**Now:** M1 Week 2, domain layer: `EmployeeNote`.
+**Now:** M1 Week 2, domain layer: the abstract `Note` and `EmployeeNote`.
 
 ## Overview
 
@@ -74,6 +74,7 @@ xychart-beta
 | [0001](adr/0001-clean-architecture-with-enforced-layers.md) | Clean architecture with enforced layers | 2026-11-27 | |
 | [0002](adr/0002-user-credentials-in-domain.md) | User credentials in the domain | 2026-12-03 | |
 | [0003](adr/0003-owned-value-object-histories.md) | Wage and rate histories as owned value objects | 2026-12-07 | 2026-12-08, 2026-12-10 (×2), 2026-12-11, 2026-12-30 |
+| [0004](adr/0004-abstract-note-with-typed-subjects.md) | An abstract note with typed subjects | 2026-12-30 | |
 
 Smaller decisions are in [Design.md section 8](Design.md).
 
@@ -116,7 +117,7 @@ Domain:
 - [x] `ChangeWage` (`27d9d93`)
 - [x] Termination checks against scheduled wages (`d99a53c`)
 - [x] Cancel a scheduled wage (`7f17bb1`)
-- [ ] `EmployeeNote` ← **now**
+- [ ] Abstract `Note` and `EmployeeNote`, ADR 0004 ← **now**
 
 Persistence:
 

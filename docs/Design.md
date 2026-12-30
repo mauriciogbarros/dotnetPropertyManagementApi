@@ -113,7 +113,8 @@ The milestones planned for this project are listed below. (See [Plan.md](Plan.md
 | **Manager** | An employee with operational authority over the building. | No extra data. The role determines what they can see and do (section 6). |
 | **Technician** | An employee who performs maintenance work. | Skills, assigned tickets, time entries. Only an Active technician can be assigned tickets (`IsAssignable`); a technician pending termination gets no new tickets. |
 | **Admin** | A user type for structural and system administration. | No extra data. Exactly one exists, and it is never deactivated. Can view, edit, terminate, and rehire manager accounts. Has no access to tickets, leases, payments, or wages (a boundary that may be revisited later). The exceptions: an admin sets a manager's wage when creating or rehiring them, and changes a manager's wage (writing the required note) when no other active manager exists. |
-| **EmployeeNote** | An entry in an employee's journal. | The employee it is about, who wrote it (a manager, or the admin when changing a manager's wage), when, and the text. Its own aggregate, never edited or deleted. A wage change refers to its note. The author is never the employee the note is about. |
+| **Note** (abstract) | A dated, signed text about something ([ADR 0004](adr/0004-abstract-note-with-typed-subjects.md)). | Who wrote it, when (a UTC moment), and the text (required, trimmed, at most 2000 characters). Never edited or deleted. Each kind of note is a subclass with a typed subject and its own table. |
+| **EmployeeNote** | An entry in an employee's journal; a kind of Note. | The employee it is about, who wrote it (a manager, or the admin when changing a manager's wage), when, and the text. Its own aggregate, never edited or deleted. A wage change refers to its note. The author is never the employee the note is about. |
 | **WageHistory** | The hourly wage of an employee over time. | A value object (`Wage`) owned by Employee, with no id of its own: its key is the employee and the effective-from date. Wage, effective-from and effective-to dates (effective-to is empty for the current wage), who changed it, and the note that explains a change (empty for the wage set at hire or rehire). Append-only: adding a wage closes the previous one, and periods never overlap, so past labor costs stay correct. Finalising a termination closes the current wage; a rehire starts a new one after the gap. See [ADR 0003](adr/0003-owned-value-object-histories.md). |
 | **Skill** | A capability a technician can have, and also the list of ticket categories. | One shared list (for example Plumbing, Electrical, HVAC, General maintenance). Managed by managers. |
 | **TechnicianSkill** | Links technicians to skills. | Optional certification expiry date. |
@@ -226,7 +227,7 @@ erDiagram
     uuid employee_id FK
     uuid written_by FK "a manager, or the admin"
     timestamptz written_at
-    string text
+    string text "at most 2000 characters"
   }
   SKILL {
     uuid id PK
@@ -873,7 +874,7 @@ Former tenants keep **read-only** access to their own payment and ticket history
 - Rehire sets a new wage, like onboarding, so the admin's wage actions cover creating and rehiring a manager (plus a manager's wage change when no other active manager exists).
 - Finalising a termination before the hire date is refused (decided 2026-12-11). Moving the termination date to the day of finalisation would otherwise put it before the hire date, and the only wage, which starts on the hire date, would be removed, leaving an empty history. Clamping the date to the hire date was rejected because a Terminated employee would then have a termination date in the future.
 - Wage periods are contiguous only while employed. Finalising a termination closes the current wage and removes wages scheduled after the termination date; a rehire starts a new wage after the gap (ADR 0003, 2026-12-10 update).
-- Notes are `EmployeeNote`, about one employee, with a foreign key. A generic note about any entity is not built until a second use appears, and would get its own ADR.
+- Notes share an abstract `Note` (author, UTC moment, text of at most 2000 characters) and each kind is a subclass with a typed subject and a foreign key: `EmployeeNote` first (decided 2026-12-30, [ADR 0004](adr/0004-abstract-note-with-typed-subjects.md)). One generic note with a `WrittenToId` was rejected: no foreign key, every query filters on a target type, and the rules differ by subject.
 - Managers cannot write notes about themselves but can read them, as technicians can read theirs. Notes are about the employee, so the employee may see them; writing about yourself would defeat their purpose as a manager's record.
 
 ### Maintenance
