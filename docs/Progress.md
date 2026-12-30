@@ -72,7 +72,7 @@ xychart-beta
 |---|---|---|---|
 | [0001](adr/0001-clean-architecture-with-enforced-layers.md) | Clean architecture with enforced layers | 2026-11-27 | |
 | [0002](adr/0002-user-credentials-in-domain.md) | User credentials in the domain | 2026-12-03 | |
-| [0003](adr/0003-owned-value-object-histories.md) | Wage and rate histories as owned value objects | 2026-12-07 | 2026-12-08, 2026-12-10 (×2), 2026-12-11 |
+| [0003](adr/0003-owned-value-object-histories.md) | Wage and rate histories as owned value objects | 2026-12-07 | 2026-12-08, 2026-12-10 (×2), 2026-12-11, 2026-12-30 |
 
 Smaller decisions are in [Design.md section 8](Design.md).
 
