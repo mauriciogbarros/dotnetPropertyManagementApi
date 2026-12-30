@@ -1,8 +1,8 @@
 # Progress Tracker
 
-**Tracks:** [Plan.md](Plan.md) · **Last updated:** 2026-12-30 (after `7f17bb1`)
+**Tracks:** [Plan.md](Plan.md) · **Last updated:** 2026-12-30 (after `9571572`)
 
-**Now:** M1 Week 2, domain layer: the abstract `Note` and `EmployeeNote`.
+**Now:** M1 Week 2, persistence: EF Core mappings with table-per-type.
 
 ## Overview
 
@@ -11,7 +11,7 @@
 | Milestone | Weeks | Status | Progress | Items |
 |---|---|---|---|---|
 | [M0: Foundations](#m0-foundations-week-1) | 1 | ✅ Done | `██████████` 100% | 9 / 9 |
-| [M1: Identity and accounts](#m1-identity-and-accounts-weeks-2-to-4) | 2–4 | 🟡 In progress | `███░░░░░░░` 33% | 13 / 39 |
+| [M1: Identity and accounts](#m1-identity-and-accounts-weeks-2-to-4) | 2–4 | 🟡 In progress | `███░░░░░░░` 35% | 14 / 39 |
 | [M2: Building structure](#m2-building-structure-weeks-5-and-6) | 5–6 | ⬜ Not started | `░░░░░░░░░░` 0% | 0 / 9 |
 | [M3: Leasing](#m3-leasing-weeks-7-and-8) | 7–8 | ⬜ Not started | `░░░░░░░░░░` 0% | 0 / 13 |
 | [M4: Maintenance tickets](#m4-maintenance-tickets-weeks-9-to-13) | 9–13 | ⬜ Not started | `░░░░░░░░░░` 0% | 0 / 18 |
@@ -49,7 +49,7 @@ xychart-beta
   title "Test cases"
   x-axis ["Nov 27", "Dec 1", "Dec 3", "Dec 4", "Dec 5", "Dec 7", "Dec 9", "Dec 10", "Dec 12", "Dec 17", "Dec 27", "Dec 30"]
   y-axis "Tests" 0 --> 200
-  line [4, 34, 57, 77, 81, 84, 128, 150, 164, 180, 185, 197]
+  line [4, 34, 57, 77, 81, 84, 128, 150, 164, 180, 185, 209]
 ```
 
 | Date | Commit | Tests | What was added |
@@ -65,7 +65,7 @@ xychart-beta
 | 2026-12-12 | `c3e4c20` | 164 | Wage history in `Employee` |
 | 2026-12-17 | `27d9d93` | 180 | `ChangeWage` |
 | 2026-12-27 | `d99a53c` | 185 | Termination checks against scheduled wages |
-| 2026-12-30 | `7f17bb1` | 197 | `CancelScheduledWage` |
+| 2026-12-30 | `9571572` | 209 | `CancelScheduledWage`, `Note` and `EmployeeNote` |
 
 ## Decisions
 
@@ -100,7 +100,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started. A commit hash marks whe
 
 ### M1: Identity and accounts (Weeks 2 to 4)
 
-#### Week 2: domain and persistence 🟡 13 / 22
+#### Week 2: domain and persistence 🟡 14 / 22
 
 Domain:
 
@@ -117,11 +117,11 @@ Domain:
 - [x] `ChangeWage` (`27d9d93`)
 - [x] Termination checks against scheduled wages (`d99a53c`)
 - [x] Cancel a scheduled wage (`7f17bb1`)
-- [ ] Abstract `Note` and `EmployeeNote`, ADR 0004 ← **now**
+- [x] Abstract `Note` and `EmployeeNote`, ADR 0004 (`9571572`)
 
 Persistence:
 
-- [ ] EF Core mappings with table-per-type
+- [ ] EF Core mappings with table-per-type ← **now**
 - [ ] Credentials table
 - [ ] Case-insensitive unique email (`citext`)
 - [ ] Owned wage history mapping

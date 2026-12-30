@@ -225,7 +225,7 @@ erDiagram
   EMPLOYEE_NOTE {
     uuid id PK
     uuid employee_id FK
-    uuid written_by FK "a manager, or the admin"
+    uuid written_by_id FK "a manager, or the admin"
     timestamptz written_at
     string text "at most 2000 characters"
   }
@@ -435,7 +435,7 @@ erDiagram
   - Case-insensitive unique email (`citext` or a unique index on the lowercased value).
   - Check constraint on `tenant` so the emergency contact name and phone are either both set or both null.
   - Check constraint on `employee` so `termination_date` and `terminated_by` are either both set or both null.
-  - Check constraint on `employee_note` so `written_by` differs from `employee_id`.
+  - Check constraint on `employee_note` so `written_by_id` differs from `employee_id`.
 - **Concurrency token** on `maintenance_ticket` using PostgreSQL's `xmin` system column, which is why it is not drawn.
 - **Conventions in the diagram:** UUID keys, UTC `timestamptz`, `numeric` for money.
 - **Time entry** is part of the design and the diagram, but its table is created with the financial milestone.

@@ -24,12 +24,12 @@ The forces at play:
 
 ## Decision
 
-1. **`Note` is an abstract class in the Domain layer** (`Domain/Notes/Note.cs`, namespace `PropertyManagement.Backend.Domain.Notes`), inheriting `Entity`. It holds `WrittenBy`, `WrittenAt` and `Text`, all get-only: a note is never edited or deleted, and a mistake is corrected with a new note.
-2. **`Note`'s protected constructor** is `Note(string text, DateTimeOffset now, Guid writtenBy)` and checks the shared rules:
-   - `writtenBy` is not empty (`Guard.ThrowIfEmpty`);
+1. **`Note` is an abstract class in the Domain layer** (`Domain/Notes/Note.cs`, namespace `PropertyManagement.Backend.Domain.Notes`), inheriting `Entity`. It holds `WrittenById`, `WrittenAt` and `Text`, all get-only: a note is never edited or deleted, and a mistake is corrected with a new note.
+2. **`Note`'s protected constructor** is `Note(string text, DateTimeOffset now, Guid writtenById)` and checks the shared rules:
+   - `writtenById` is not empty (`Guard.ThrowIfEmpty`);
    - `now` is in UTC: `now.Offset != TimeSpan.Zero` throws `ArgumentException`. Npgsql refuses to write a non-UTC `DateTimeOffset` to `timestamptz`, so the mistake is caught where it is made instead of at save time;
    - the text is required (`ArgumentException.ThrowIfNullOrWhiteSpace`) and trimmed, and the trimmed text is at most **2000** characters (`public const int MaxTextLength = 2000`), checked in the domain so the value saved is exactly the value checked. The database column gets the same limit.
-3. **Each kind of note is a sealed subclass with a typed subject.** The first is `EmployeeNote` (`Domain/Users/Employees/EmployeeNote.cs`): `EmployeeNote(Guid employeeId, string text, DateTimeOffset now, Guid writtenBy)`. It adds `EmployeeId` (guarded) and refuses `writtenBy == employeeId` with an `ArgumentException` (`ParamName` `writtenBy`): in a constructor there is no state yet, so the problem is two arguments that do not fit together. A later kind (for example `UnitNote` with `UnitId`) adds its own subject and rules.
+3. **Each kind of note is a sealed subclass with a typed subject.** The first is `EmployeeNote` (`Domain/Users/Employees/EmployeeNote.cs`): `EmployeeNote(Guid employeeId, string text, DateTimeOffset now, Guid writtenById)`. It adds `EmployeeId` (guarded) and refuses `writtenById == employeeId` with an `ArgumentException` (`ParamName` `writtenById`): in a constructor there is no state yet, so the problem is two arguments that do not fit together. A later kind (for example `UnitNote` with `UnitId`) adds its own subject and rules.
 4. **Each kind maps to its own table** with a real foreign key to its subject (`employee_note.employee_id`). `Note` is not an EF Core entity type of its own; its properties are mapped as part of each subclass. `Wage.NoteId` keeps its foreign key to `employee_note`.
 5. **Who may write a note is a role rule**, enforced in the Application layer (managers; the admin only together with a manager's wage change). The domain enforces only what it can know: the author is given, and is not the employee the note is about.
 
