@@ -1367,6 +1367,251 @@ public class EmployeeTests
     AssertTerminated(employee);
   }
 
+  [Fact]
+  public void CancelScheduledWage_BeforeStart_RemovesItAndRestoresPrevious()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    employee.CancelScheduledWage(UserTestData.Today, UserTestData.ActorId);
+
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_DayBeforeStart_IsAccepted()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    employee.CancelScheduledWage
+    (
+      UserTestData.WageChangeDate.AddDays(-1),
+      UserTestData.ActorId
+    );
+
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_OnStart_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage
+      (
+        UserTestData.WageChangeDate,
+        UserTestData.ActorId
+      )
+    );
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_WithTwoScheduled_CancelsOnlyLatest()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+    employee.ChangeWage
+    (
+      UserTestData.HourlyWage,
+      UserTestData.WageChangeDate.AddDays(7),
+      UserTestData.Today,
+      UserTestData.ActorId,
+      UserTestData.NoteId
+    );
+
+    employee.CancelScheduledWage(UserTestData.Today, UserTestData.ActorId);
+
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_WithoutScheduledChange_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateEmployee();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage
+      (
+        UserTestData.Today,
+        UserTestData.ActorId
+      )
+    );
+    AssertOnlyInitialWage(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_FirstWageOfFutureHire_ThrowsAndKeepsWage()
+  {
+    DateOnly hireDate = UserTestData.Today.AddDays(5);
+    TestEmployee employee = CreateEmployee(hireDate: hireDate);
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage
+      (
+        UserTestData.Today,
+        UserTestData.ActorId
+      )
+    );
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        hireDate,
+        null,
+        UserTestData.HiredBy,
+        null
+      ),
+      Assert.Single(employee.WageHistory)
+    );
+  }
+
+  // The rehire starts the day after the termination date, so the old
+  // wage ends exactly the day before the rehire wage starts.
+  [Fact]
+  public void CancelScheduledWage_FirstWageOfFutureRehire_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateTerminatedEmployee();
+    DateOnly rehireDate = UserTestData.Today.AddDays(1);
+    employee.Rehire
+    (
+      rehireDate,
+      UserTestData.ActorId,
+      UserTestData.Today,
+      UserTestData.OtherHourlyWage
+    );
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage
+      (
+        UserTestData.Today,
+        UserTestData.ActorId
+      )
+    );
+    Assert.Equal(2, employee.WageHistory.Count);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.Today,
+        UserTestData.HiredBy,
+        null
+      ),
+      employee.GetWageOn(UserTestData.Today)
+    );
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.OtherHourlyWage,
+        rehireDate,
+        null,
+        UserTestData.ActorId,
+        null
+      ),
+      employee.GetWageOn(rehireDate)
+    );
+  }
+
+  [Fact]
+  public void CancelScheduledWage_WhenPendingTermination_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+    employee.InitiateTermination
+    (
+      UserTestData.TerminationDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage
+      (
+        UserTestData.Today,
+        UserTestData.ActorId
+      )
+    );
+    AssertPendingTermination(employee, UserTestData.TerminationDate);
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_WhenTerminated_ThrowsAndKeepsWage()
+  {
+    TestEmployee employee = CreateTerminatedEmployee();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage
+      (
+        UserTestData.Today,
+        UserTestData.ActorId
+      )
+    );
+    AssertTerminated(employee);
+    Assert.Equal
+    (
+      new Wage
+      (
+        UserTestData.HourlyWage,
+        UserTestData.Today,
+        UserTestData.Today,
+        UserTestData.HiredBy,
+        null
+      ),
+      Assert.Single(employee.WageHistory)
+    );
+  }
+
+  [Fact]
+  public void CancelScheduledWage_WithEmptyActor_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    Assert.Throws<ArgumentException>
+    (
+      () => employee.CancelScheduledWage(UserTestData.Today, Guid.Empty)
+    );
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_BySelf_ThrowsAndKeepsWages()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+
+    Assert.Throws<InvalidOperationException>
+    (
+      () => employee.CancelScheduledWage(UserTestData.Today, employee.Id)
+    );
+    AssertScheduledWageOpen(employee);
+  }
+
+  [Fact]
+  public void CancelScheduledWage_AfterCancellingTermination_IsAccepted()
+  {
+    TestEmployee employee = CreateEmployeeWithScheduledWage();
+    employee.InitiateTermination
+    (
+      UserTestData.TerminationDate,
+      UserTestData.Today,
+      UserTestData.ActorId
+    );
+    employee.CancelTermination(UserTestData.ActorId);
+
+    employee.CancelScheduledWage(UserTestData.Today, UserTestData.ActorId);
+
+    AssertActiveWithoutTermination(employee);
+    AssertOnlyInitialWage(employee);
+  }
+
   private sealed class TestEmployee
   (
     string firstName,

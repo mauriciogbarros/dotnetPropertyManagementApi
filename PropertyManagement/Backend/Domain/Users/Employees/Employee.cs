@@ -147,6 +147,39 @@ public abstract class Employee : User
     _wageHistory.Add(newWage);
   }
 
+  public void CancelScheduledWage(DateOnly today, Guid cancelledBy)
+  {
+    CheckActorId(cancelledBy);
+    CheckEmploymentStatus(EmploymentStatus.Active);
+    int indexOpenWage = GetOpenWageIndex();
+    if (indexOpenWage == -1) throw new InvalidOperationException
+    (
+      "Wage cannot be cancelled: the employee has no open wage."
+    );
+    Wage openWage = _wageHistory[indexOpenWage];
+    if (openWage.EffectiveFrom <= today)
+      throw new InvalidOperationException
+      (
+        "A wage that has already started cannot be cancelled."
+      );
+    if (openWage.EffectiveFrom == HireDate)
+      throw new InvalidOperationException
+      (
+        "Cannot cancel the first wage of a hire or rehire."
+      );
+    Wage previousWage = _wageHistory[indexOpenWage - 1];
+    Wage restoredWage = new
+    (
+      previousWage.HourlyWage,
+      previousWage.EffectiveFrom,
+      null,
+      previousWage.SetBy,
+      previousWage.NoteId
+    );
+    _wageHistory.RemoveAt(indexOpenWage);
+    _wageHistory[indexOpenWage - 1] = restoredWage;
+  }
+
   protected void FinalizeTerminationCore(DateOnly today, Guid finalizedBy)
   {
     CheckActorId(finalizedBy);
@@ -166,7 +199,7 @@ public abstract class Employee : User
     if (_wageHistory[indexOpenWage].EffectiveFrom > finalDate)
       throw new InvalidOperationException
       (
-        "Cancel the scheduled wage change before finalising this termination early."
+        "A wage change starts after this date: cancel the termination, then the wage change."
       );
     TerminationDate = finalDate;
     Wage openWage = _wageHistory[indexOpenWage];
